@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Content DNA Analyzer</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+ <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --primary: #6dcff6;
+      --secondary: #4a9fc6;
+      --success: #28a745;
+      --warning: #ffc107;
+      --danger: #dc3545;
+      --light: #3d3d3d;
+      --dark: #1a1a1a;
+    }
+    body { 
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #1a1a1a;
+      min-height: 100vh;
+      padding: 20px;
+      color: #e0e0e0;
+    }
+    .container { max-width: 1400px; margin: 0 auto; }
+    header { 
+      text-align: center;
+      color: white;
+      margin-bottom: 40px;
+      animation: slideDown 0.6s ease;
+    }
+    header h1 { 
+      font-size: 3em;
+      margin-bottom: 10px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+    }
+    header p { font-size: 1.2em; opacity: 0.8; }
+    .tabs { 
+      display: flex;
+      gap: 10px;
+      margin-bottom: 30px;
+      justify-content: center;
+      animation: slideUp 0.6s ease;
+    }
+    .tab-btn { 
+      background: rgba(109, 207, 246, 0.1);
+      color: #6dcff6;
+      border: 2px solid #6dcff6;
+      padding: 12px 24px;
+      cursor: pointer;
+      border-radius: 8px;
+      font-weight: 600;
+      transition: all 0.3s ease;
+    }
+    .tab-btn:hover {
+      background: rgba(109, 207, 246, 0.2);
+      transform: translateY(-2px);
+    }
+    .tab-btn.active { 
+      background: #6dcff6;
+      color: #1a1a1a;
+      border-color: #6dcff6;
+      box-shadow: 0 10px 30px rgba(109, 207, 246, 0.3);
+    }
+    .tab-content { display: none; animation: fadeIn 0.4s ease; }
+    .tab-content.active { display: block; }
+    .grid { 
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 30px;
+      margin-bottom: 30px;
+    }
+    @media (max-width: 1024px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card { 
+      background: #2d2d2d;
+      border-radius: 15px;
+      padding: 30px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+      transition: all 0.3s ease;
+      border: 1px solid #444;
+    }
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 30px 80px rgba(0,0,0,0.7);
+      border-color: #6dcff6;
+    }
+    .card h2 { 
+      color: #6dcff6;
+      margin-bottom: 25px;
+      font-size: 1.5em;
+      font-weight: 700;
+    }
+    .card h3 { color: #e0e0e0; margin-bottom: 15px; font-size: 1.2em; }
+    .card h4 { color: #6dcff6; margin-bottom: 8px; font-weight: 600; }
+    .card p { color: #b0b0b0; }
+    .form-group { margin-bottom: 20px; }
+    label { 
+      display: block;
+      margin-bottom: 8px;
+      color: #e0e0e0;
+      font-weight: 600;
+      font-size: 0.95em;
+    }
+    input, textarea, select { 
+      width: 100%;
+      padding: 12px;
+      border: 2px solid #444;
+      border-radius: 8px;
+      font-size: 1em;
+      font-family: inherit;
+      transition: all 0.3s ease;
+      background: #3d3d3d;
+      color: #e0e0e0;
+    }
+    input:focus, textarea:focus, select:focus { 
+      outline: none;
+      border-color: #6dcff6;
+      box-shadow: 0 0 0 3px rgba(109, 207, 246, 0.1);
+    }
+    textarea { min-height: 100px; resize: vertical; }
+    button { 
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, #6dcff6 0%, #4a9fc6 100%);
+      color: #1a1a1a;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 700;
+      margin-top: 15px;
+      font-size: 1em;
+      transition: all 0.3s ease;
+    }
+    button:hover { 
+      transform: translateY(-2px);
+      box-shadow: 0 10px 30px rgba(109, 207, 246, 0.4);
+    }
+    button:active { transform: translateY(0); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .stat-box { 
+      background: linear-gradient(135deg, #6dcff6 0%, #4a9fc6 100%);
+      color: #1a1a1a;
+      padding: 30px;
+      border-radius: 12px;
+      text-align: center;
+      margin-bottom: 20px;
+      transition: all 0.3s ease;
+      box-shadow: 0 10px 30px rgba(109, 207, 246, 0.2);
+    }
+    .stat-box:hover { transform: translateY(-5px); }
+    .stat-label { font-size: 0.95em; opacity: 0.9; margin-bottom: 10px; font-weight: 600; }
+    .stat-number { font-size: 2.5em; font-weight: 700; margin: 10px 0; }
+    .chart-container { 
+      position: relative;
+      height: 300px;
+      margin: 30px 0;
+      background: #3d3d3d;
+      border-radius: 10px;
+      padding: 20px;
+      border: 1px solid #444;
+    }
+    .content-item { 
+      background: #3d3d3d;
+      padding: 15px;
+      margin: 12px 0;
+      border-radius: 8px;
+      border-left: 4px solid #6dcff6;
+      transition: all 0.3s ease;
+      color: #e0e0e0;
+    }
+    .content-item:hover {
+      transform: translateX(5px);
+      box-shadow: 0 5px 15px rgba(109, 207, 246, 0.2);
+    }
+    .content-item h4 { margin-bottom: 8px; color: #6dcff6; }
+    .content-item p { color: #b0b0b0; font-size: 0.95em; margin-bottom: 10px; }
+    .score { 
+      display: inline-block;
+      background: var(--success);
+      color: white;
+      padding: 6px 12px;
+      border-radius: 20px;
+      margin-top: 10px;
+      font-weight: 600;
+      font-size: 0.9em;
+    }
+    .empty { 
+      text-align: center;
+      color: #666;
+      padding: 60px 20px;
+      font-size: 1.1em;
+    }
+    .recommendation { 
+      background: #3d3d3d;
+      padding: 15px;
+      border-left: 4px solid #6dcff6;
+      margin: 15px 0;
+      border-radius: 8px;
+      transition: all 0.3s ease;
+      color: #e0e0e0;
+      border: 1px solid #444;
+    }
+    .recommendation:hover {
+      box-shadow: 0 5px 15px rgba(109, 207, 246, 0.2);
+      transform: translateX(3px);
+      border-color: #6dcff6;
+    }
+    .recommendation h4 { margin-bottom: 8px; color: #6dcff6; }
+    .recommendation p { color: #b0b0b0; line-height: 1.6; }
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .score-display {
+      text-align: center;
+      padding: 30px;
+      margin: 20px 0;
+      background: #3d3d3d;
+      border-radius: 10px;
+      border: 1px solid #444;
+    }
+    .score-number { font-size: 3.5em; font-weight: 700; margin: 20px 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🧬 Content DNA Analyzer</h1>
+      <p>Reverse-engineer your winning content</p>
+    <style>
+    /* Dark Mode */
+    body.dark-mode {
+      background: #1a1a1a;
+    }
+    body.dark-mode .card {
+      background: #2d2d2d;
+      color: #e0e0e0;
+    }
+    body.dark-mode .card h2,
+    body.dark-mode .card h3,
+    body.dark-mode .card h4 {
+      color: #6dcff6;
+    }
+    body.dark-mode label {
+      color: #e0e0e0;
+    }
+    body.dark-mode input,
+    body.dark-mode textarea,
+    body.dark-mode select {
+      background: #3d3d3d;
+      color: #e0e0e0;
+      border-color: #555;
+    }
+    body.dark-mode .content-item {
+      background: #3d3d3d;
+      color: #e0e0e0;
+    }
+    body.dark-mode .empty {
+      color: #888;
+    }
+    body.dark-mode .recommendation {
+      background: #3d3d3d;
+      color: #e0e0e0;
+      border-left-color: #6dcff6;
+    }
+    body.dark-mode .score-display {
+      background: #3d3d3d;
+    }
+    body.dark-mode header p {
+      color: #b0b0b0;
+    }
+  </style>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('upload', this)">📤 Upload</button>
+      <button class="tab-btn" onclick="switchTab('dashboard', this)">📊 Dashboard</button>
+      <button class="tab-btn" onclick="switchTab('analyze', this)">🔍 Analyze</button>
+    </div>
+
+    <!-- UPLOAD TAB -->
+    <div id="upload" class="tab-content active">
+      <div class="grid">
+        <div class="card">
+          <h2>Upload Content <button style="float: right; width: auto; padding: 8px 12px; font-size: 0.85em; margin-top: 0;" onclick="loadSampleData()">📋 Load Samples</button></h2>
+          <div class="form-group">
+            <label>Title</label>
+            <input type="text" id="title" placeholder="Article title">
+          </div>
+          <div class="form-group">
+            <label>Type</label>
+            <select id="type">
+              <option value="">Select</option>
+              <option value="blog">Blog</option>
+              <option value="guide">Guide</option>
+              <option value="video">Video</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Content</label>
+            <textarea id="text" placeholder="Paste content"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Monthly Traffic</label>
+            <input type="number" id="traffic" placeholder="5000">
+          </div>
+          <div class="form-group">
+            <label>Conversion Rate (%)</label>
+            <input type="number" id="conversion" placeholder="2.5" step="0.1">
+          </div>
+          <button onclick="save()">Save Content</button>
+        </div>
+
+        <div class="card">
+          <h2>Content Library</h2>
+          <div id="list">
+            <div class="empty">No content yet</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DASHBOARD TAB -->
+    <div id="dashboard" class="tab-content">
+      <div class="grid" style="grid-template-columns: repeat(4, 1fr); gap: 15px;">
+        <div class="stat-box">
+          <div class="stat-label">Total Pieces</div>
+          <div class="stat-number" id="total">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Winners (7+)</div>
+          <div class="stat-number" id="winners">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Average Score</div>
+          <div class="stat-number" id="average">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Success Rate</div>
+          <div class="stat-number" id="successRate">0%</div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <h2>Performance</h2>
+          <div class="chart-container">
+            <canvas id="chart1"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Content Types</h2>
+          <div class="chart-container">
+            <canvas id="chart2"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>DNA Profiles</h2>
+        <div id="dna">
+          <div class="empty">Upload winners to see DNA</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Reports <button style="float: right; width: auto; padding: 8px 12px; font-size: 0.85em; margin-top: 0;" onclick="exportPDF()">📥 Export PDF</button></h2>
+        <p>Download your content analysis as a professional PDF report.</p>
+        <button onclick="exportPDF()" style="width: 100%; margin-top: 10px;">📥 Download Full Report</button>
+      </div>
+
+      <div class="card">
+        <h2>💡 Smart Recommendations</h2>
+        <div id="recommendations">
+          <p style="color: #999;">Upload content to see recommendations</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ANALYZE TAB -->
+    <div id="analyze" class="tab-content">
+      <div class="grid">
+        <div class="card">
+          <h2>Analyze Brief</h2>
+          <div class="form-group">
+            <label>Brief Title</label>
+            <input type="text" id="briefTitle" placeholder="What you want to write">
+          </div>
+          <div class="form-group">
+            <label>Description</label>
+            <textarea id="briefDesc" placeholder="Brief details"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Word Count</label>
+            <input type="number" id="briefLen" placeholder="2000">
+          </div>
+          <div class="form-group">
+            <label>Audience</label>
+            <input type="text" id="briefAud" placeholder="Target audience">
+          </div>
+          <button onclick="analyze()">Analyze</button>
+        </div>
+        <div id="results" style="display:none;">
+          <div class="card">
+            <h2>Results</h2>
+            <div id="resultsBox"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let data = [];
+    let chart1 = null;
+    let chart2 = null;
+
+    window.addEventListener('load', function() {
+      let saved = localStorage.getItem('data');
+      if (saved) data = JSON.parse(saved);
+      updateList();
+      updateDash();
+    });
+
+    function switchTab(tab, btn) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById(tab).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    function save() {
+      let title = document.getElementById('title').value;
+      let type = document.getElementById('type').value;
+      let text = document.getElementById('text').value;
+      let traffic = parseInt(document.getElementById('traffic').value);
+      let conversion = parseFloat(document.getElementById('conversion').value);
+
+      if (!title || !type || !text || !traffic || !conversion) {
+        alert('Fill all fields');
+        return;
+      }
+
+      let score = ((traffic / 10000) * 40 + (conversion / 5) * 35 + 25) / 10;
+      score = Math.min(score, 10);
+
+      let piece = {
+        id: Date.now(),
+        title: title,
+        type: type,
+        text: text,
+        traffic: traffic,
+        conversion: conversion,
+        score: score
+      };
+
+      data.push(piece);
+      localStorage.setItem('data', JSON.stringify(data));
+
+      alert('Saved! Score: ' + score.toFixed(1) + '/10');
+
+      document.getElementById('title').value = '';
+      document.getElementById('type').value = '';
+      document.getElementById('text').value = '';
+      document.getElementById('traffic').value = '';
+      document.getElementById('conversion').value = '';
+
+      updateList();
+      updateDash();
+    }
+
+    function updateList() {
+      let html = '';
+      if (data.length === 0) {
+        html = '<div class="empty">No content</div>';
+      } else {
+        data.forEach(p => {
+          html += '<div class="content-item"><h4>' + p.title + '</h4><p>Type: ' + p.type + ' | Traffic: ' + p.traffic + ' | Conv: ' + p.conversion + '%</p><span class="score">' + p.score.toFixed(1) + '/10</span></div>';
+        });
+      }
+      document.getElementById('list').innerHTML = html;
+    }
+
+    function updateDash() {
+      document.getElementById('total').textContent = data.length;
+      let w = data.filter(p => p.score >= 7).length;
+      document.getElementById('winners').textContent = w;
+      let avg = data.length > 0 ? (data.reduce((sum, p) => sum + p.score, 0) / data.length).toFixed(1) : 0;
+      document.getElementById('average').textContent = avg;
+      let successRate = data.length > 0 ? Math.round((data.filter(p => p.score >= 7).length / data.length) * 100) : 0;
+      document.getElementById('successRate').textContent = successRate + '%';
+
+      let ctx1 = document.getElementById('chart1');
+      if (chart1) chart1.destroy();
+      chart1 = new Chart(ctx1, {
+        type: 'bar',
+        data: {
+          labels: data.map(p => p.title.substring(0, 10)),
+          datasets: [{
+            label: 'Score',
+            data: data.map(p => p.score),
+            backgroundColor: '#667eea'
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+
+      let types = {};
+      data.forEach(p => { types[p.type] = (types[p.type] || 0) + 1; });
+      let ctx2 = document.getElementById('chart2');
+      if (chart2) chart2.destroy();
+      chart2 = new Chart(ctx2, {
+        type: 'doughnut',
+        data: {
+          labels: Object.keys(types),
+          datasets: [{
+            data: Object.values(types),
+            backgroundColor: ['#667eea', '#764ba2', '#28a745']
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+
+      let winners = data.filter(p => p.score >= 7);
+      let dnaHtml = '';
+      if (winners.length > 0) {
+        winners.forEach(p => {
+          dnaHtml += '<div class="content-item"><h4>' + p.title + '</h4><p>Length: ' + p.text.length + ' chars | Traffic: ' + p.traffic + ' | Conv: ' + p.conversion + '%</p></div>';
+        });
+      } else {
+        dnaHtml = '<div class="empty">Upload winners</div>';
+      }
+      document.getElementById('dna').innerHTML = dnaHtml;
+
+      // Smart Recommendations
+      let recEl = document.getElementById('recommendations');
+      if (recEl && data.length > 0) {
+        let typePerf = {};
+        data.forEach(p => {
+          if (!typePerf[p.type]) typePerf[p.type] = { total: 0, winners: 0 };
+          typePerf[p.type].total++;
+          if (p.score >= 7) typePerf[p.type].winners++;
+        });
+        
+        let recHtml = '';
+        Object.keys(typePerf).forEach(type => {
+          let rate = Math.round((typePerf[type].winners / typePerf[type].total) * 100);
+          let emoji = rate >= 70 ? '⭐' : rate >= 50 ? '📊' : '⚠️';
+          recHtml += '<div class="recommendation"><p>' + emoji + ' <strong>' + type.charAt(0).toUpperCase() + type.slice(1) + ':</strong> ' + rate + '% success rate (' + typePerf[type].winners + '/' + typePerf[type].total + ')</p></div>';
+        });
+        
+        let bestType = Object.keys(typePerf).reduce((a, b) => (typePerf[a].winners / typePerf[a].total) > (typePerf[b].winners / typePerf[b].total) ? a : b);
+        recHtml = '<div class="recommendation" style="background: #d4edda; border-left-color: #28a745;"><p>✅ <strong>Focus on ' + bestType + '</strong> - your highest performing content type</p></div>' + recHtml;
+        
+        recEl.innerHTML = recHtml;
+      }
+    }
+
+    function analyze() {
+      if (data.length < 2) {
+        alert('Upload 2+ pieces first');
+        return;
+      }
+
+      let title = document.getElementById('briefTitle').value;
+      let desc = document.getElementById('briefDesc').value;
+      let len = parseInt(document.getElementById('briefLen').value);
+      let aud = document.getElementById('briefAud').value;
+
+      if (!title) {
+        alert('Fill brief title');
+        return;
+      }
+
+      document.getElementById('results').style.display = 'block';
+
+      let winners = data.filter(p => p.score >= 7);
+      if (winners.length === 0) winners = data;
+
+      let avgLen = winners.reduce((s, p) => s + p.text.length, 0) / winners.length;
+      let avgTraffic = winners.reduce((s, p) => s + p.traffic, 0) / winners.length;
+
+      let lenDiff = Math.abs(len * 5 - avgLen) / avgLen;
+      if (lenDiff > 2) lenDiff = 2;
+      let score = 10 - (lenDiff * 2);
+      
+      if (desc.length < 50) score -= 1;
+      if (desc.length >= 100) score += 1;
+      if (!aud || aud.length < 10) score -= 0.5;
+      if (aud && aud.length >= 20) score += 1;
+      
+      score = Math.max(0, Math.min(10, score));
+      score = Math.round(score * 10) / 10;
+
+      let html = '<div class="score-display">';
+      html += '<h3>Compatibility Score</h3>';
+      let color = score >= 8 ? '#28a745' : score >= 6 ? '#ffc107' : '#dc3545';
+      html += '<div class="score-number" style="color: ' + color + ';">' + score + '/10</div>';
+      
+      if (score >= 8) {
+        html += '<p class="score-reasoning">Excellent alignment with your winning content!</p>';
+      } else if (score >= 6) {
+        html += '<p class="score-reasoning">Good alignment. See recommendations to improve.</p>';
+      } else {
+        html += '<p class="score-reasoning">Needs work. Review recommendations below.</p>';
+      }
+      html += '</div>';
+
+      html += '<h3 style="margin-top: 30px;">💡 Recommendations</h3>';
+      
+      let topWinner = winners.sort((a, b) => b.score - a.score)[0];
+      html += '<div class="recommendation">';
+      html += '<h4>📊 Model After: ' + topWinner.title + '</h4>';
+      html += '<p>Your top performer scored ' + topWinner.score.toFixed(1) + '/10. Study its approach.</p>';
+      html += '</div>';
+
+      html += '<div class="recommendation">';
+      html += '<h4>📝 Length Target</h4>';
+      html += '<p>Your winners average ~' + Math.round(avgLen / 5) + ' words. You are targeting ' + len + ' words.</p>';
+      html += '</div>';
+
+      html += '<div class="recommendation">';
+      html += '<h4>🎯 Audience</h4>';
+      if (aud && aud.length > 20) {
+        html += '<p>Good! You have a clear audience: "' + aud + '"</p>';
+      } else {
+        html += '<p>Make your audience more specific and detailed.</p>';
+      }
+      html += '</div>';
+
+      html += '<div class="recommendation">';
+      html += '<h4>✍️ Description</h4>';
+      if (desc.length > 200) {
+        html += '<p>Great detail level. Your brief is well thought out.</p>';
+      } else {
+        html += '<p>Add more detail to your brief. Aim for 200+ characters.</p>';
+      }
+      html += '</div>';
+
+      document.getElementById('resultsBox').innerHTML = html;
+    }
+
+    function loadSampleData() {
+      data = [
+        {
+          id: Date.now() + 1,
+          title: "How to Write Better AI Prompts",
+          type: "guide",
+          text: "A comprehensive guide on writing effective AI prompts. This guide covers the fundamentals of prompt engineering, including how to structure requests, provide context, and iterate on results. It explores common mistakes people make and how to avoid them. The guide includes real-world examples and practical exercises to help readers master prompt writing.",
+          traffic: 8500,
+          conversion: 3.2,
+          score: 8.5
+        },
+        {
+          id: Date.now() + 2,
+          title: "Top 10 AI Tools for Content Creators",
+          type: "blog",
+          text: "An in-depth review of the best AI tools available for content creators in 2025. This article evaluates tools across multiple categories including writing, design, video, and audio. Each tool is tested and reviewed based on features, pricing, ease of use, and results. The article includes comparisons, pricing tables, and recommendations for different use cases.",
+          traffic: 12300,
+          conversion: 4.1,
+          score: 9.2
+        },
+        {
+          id: Date.now() + 3,
+          title: "Beginner's Guide to Machine Learning",
+          type: "guide",
+          text: "An accessible introduction to machine learning concepts for beginners. This guide explains what machine learning is, how it differs from traditional programming, and why it matters. It covers supervised learning, unsupervised learning, and neural networks in simple terms. Includes practical examples and resources for further learning.",
+          traffic: 6800,
+          conversion: 2.8,
+          score: 7.1
+        },
+        {
+          id: Date.now() + 4,
+          title: "Remote Work Best Practices 2025",
+          type: "blog",
+          text: "A practical guide to succeeding in a remote work environment. Covers time management, communication, productivity tools, and maintaining work-life balance. Includes tips from successful remote workers and strategies for staying motivated. Addresses common challenges and provides solutions for teams and individuals.",
+          traffic: 9200,
+          conversion: 2.5,
+          score: 6.8
+        }
+      ];
+      
+      localStorage.setItem('data', JSON.stringify(data));
+      updateList();
+      updateDash();
+      alert('✅ Sample data loaded! Check the Dashboard to see the charts.');
+      switchTab('dashboard', document.querySelectorAll('.tab-btn')[1]);
+    }
+
+ function exportPDF() {
+      if (data.length === 0) {
+        alert('No content to export. Please upload some content first.');
+        return;
+      }
+
+      let pdfContent = 'CONTENT DNA ANALYZER REPORT\n';
+      pdfContent += 'Generated: ' + new Date().toLocaleDateString() + '\n';
+      pdfContent += '='.repeat(50) + '\n\n';
+      
+      pdfContent += 'SUMMARY\n';
+      pdfContent += '-'.repeat(50) + '\n';
+      pdfContent += 'Total Pieces: ' + data.length + '\n';
+      
+      let winners = data.filter(p => p.score >= 7);
+      pdfContent += 'Winners (7+): ' + winners.length + '\n';
+      
+      let avg = data.length > 0 ? (data.reduce((s, p) => s + p.score, 0) / data.length).toFixed(1) : 0;
+      pdfContent += 'Average Score: ' + avg + '/10\n';
+      
+      let successRate = data.length > 0 ? Math.round((winners.length / data.length) * 100) : 0;
+      pdfContent += 'Success Rate: ' + successRate + '%\n\n';
+      
+      pdfContent += 'CONTENT LIBRARY\n';
+      pdfContent += '-'.repeat(50) + '\n';
+      data.forEach((p, i) => {
+        pdfContent += '\n' + (i+1) + '. ' + p.title + '\n';
+        pdfContent += '   Type: ' + p.type + '\n';
+        pdfContent += '   Traffic: ' + p.traffic.toLocaleString() + '\n';
+        pdfContent += '   Conversion: ' + p.conversion + '%\n';
+        pdfContent += '   Length: ' + Math.round(p.text.length / 5) + ' words\n';
+        pdfContent += '   Score: ' + p.score.toFixed(1) + '/10\n';
+      });
+      
+      if (winners.length > 0) {
+        pdfContent += '\n\nWINNING FORMULA\n';
+        pdfContent += '-'.repeat(50) + '\n';
+        
+        let avgLen = Math.round(winners.reduce((s, p) => s + p.text.length, 0) / winners.length / 5);
+        let avgTraffic = Math.round(winners.reduce((s, p) => s + p.traffic, 0) / winners.length);
+        let avgConv = (winners.reduce((s, p) => s + p.conversion, 0) / winners.length).toFixed(2);
+        
+        pdfContent += 'Optimal Length: ' + avgLen + ' words\n';
+        pdfContent += 'Average Traffic: ' + avgTraffic.toLocaleString() + ' visitors/month\n';
+        pdfContent += 'Average Conversion: ' + avgConv + '%\n';
+      }
+      
+      // Create PDF using jsPDF
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      
+      doc.setFontSize(16);
+      doc.text('Content DNA Analyzer Report', 20, 20);
+      
+      doc.setFontSize(10);
+      doc.text('Generated: ' + new Date().toLocaleDateString(), 20, 30);
+      
+      doc.setFontSize(12);
+      doc.text('Summary', 20, 45);
+      
+      doc.setFontSize(10);
+      let yPos = 55;
+      doc.text('Total Pieces: ' + data.length, 20, yPos);
+      yPos += 7;
+      doc.text('Winners (7+): ' + winners.length, 20, yPos);
+      yPos += 7;
+      doc.text('Average Score: ' + avg + '/10', 20, yPos);
+      yPos += 7;
+      doc.text('Success Rate: ' + successRate + '%', 20, yPos);
+      yPos += 15;
+      
+      doc.setFontSize(12);
+      doc.text('Content Library', 20, yPos);
+      yPos += 10;
+      
+      doc.setFontSize(9);
+      data.forEach((p, i) => {
+        if (yPos > 270) {
+          doc.addPage();
+          yPos = 20;
+        }
+        doc.text((i+1) + '. ' + p.title, 20, yPos);
+        yPos += 5;
+        doc.text('Type: ' + p.type + ' | Traffic: ' + p.traffic + ' | Conv: ' + p.conversion + '%', 25, yPos);
+        yPos += 5;
+        doc.text('Score: ' + p.score.toFixed(1) + '/10', 25, yPos);
+        yPos += 7;
+      });
+      
+      doc.save('Content-DNA-Report-' + new Date().getTime() + '.pdf');
+      alert('✅ PDF downloaded successfully!');
+    }
+  </script>
+</body>
+</html>
